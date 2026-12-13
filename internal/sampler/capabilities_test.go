@@ -30,7 +30,7 @@ func TestCapabilitiesSysfsFull(t *testing.T) {
 	if !caps.SCLKMHz || !caps.MCLKMHz {
 		t.Fatalf("expected clock capabilities, got %+v", caps)
 	}
-	if !caps.TempC || !caps.FanRPM || !caps.PowerW {
+	if !caps.TempC || !caps.TempHotspotC || !caps.FanRPM || !caps.PowerW {
 		t.Fatalf("expected hwmon capabilities, got %+v", caps)
 	}
 	if !caps.VRAM || !caps.GTT {

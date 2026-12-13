@@ -275,6 +275,8 @@ func TestPrometheusMetrics(t *testing.T) {
 		t.Fatalf("mkdir hwmon: %v", err)
 	}
 	writeFile(t, filepath.Join(hwmonRoot, "temp1_input"), "43000\n")
+	writeFile(t, filepath.Join(hwmonRoot, "temp2_input"), "57000\n")
+	writeFile(t, filepath.Join(hwmonRoot, "temp2_label"), "junction\n")
 	writeFile(t, filepath.Join(hwmonRoot, "fan1_input"), "1500\n")
 	writeFile(t, filepath.Join(hwmonRoot, "power1_average"), "25000000\n")
 
@@ -342,6 +344,9 @@ func TestPrometheusMetrics(t *testing.T) {
 	}
 	if got := metricGaugeValue(t, families, "amdgputop_gpu_temperature_celsius"); got != 43 {
 		t.Fatalf("unexpected temperature: %v", got)
+	}
+	if got := metricGaugeValue(t, families, "amdgputop_gpu_hotspot_temperature_celsius"); got != 57 {
+		t.Fatalf("unexpected hotspot temperature: %v", got)
 	}
 	if got := metricGaugeValue(t, families, "amdgputop_gpu_fan_rpm"); got != 1500 {
 		t.Fatalf("unexpected fan rpm: %v", got)

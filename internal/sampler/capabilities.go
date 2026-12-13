@@ -29,15 +29,16 @@ func fileExists(root *os.Root, name string) bool {
 // sampling and surface as null sample values.
 func (r *Reader) detectCapabilities() *gpu.Capabilities {
 	caps := &gpu.Capabilities{
-		GPUBusyPct: fileExists(r.deviceRoot, gpuBusyFilename),
-		MemBusyPct: fileExists(r.deviceRoot, memBusyFilename),
-		SCLKMHz:    fileExists(r.deviceRoot, ppDpmSclkFilename),
-		MCLKMHz:    fileExists(r.deviceRoot, ppDpmMclkFilename),
-		VRAM:       fileExists(r.deviceRoot, memInfoVRAMUsedFile),
-		GTT:        fileExists(r.deviceRoot, memInfoGTTUsedFile),
-		TempC:      fileExists(r.hwmonRoot, hwmonTempFile),
-		FanRPM:     fileExists(r.hwmonRoot, hwmonFanFile) || fileExists(r.fanRoot, hwmonFanFile),
-		PowerW:     fileExists(r.hwmonRoot, hwmonPowerAverageFile) || fileExists(r.hwmonRoot, hwmonPowerInputFile),
+		GPUBusyPct:   fileExists(r.deviceRoot, gpuBusyFilename),
+		MemBusyPct:   fileExists(r.deviceRoot, memBusyFilename),
+		SCLKMHz:      fileExists(r.deviceRoot, ppDpmSclkFilename),
+		MCLKMHz:      fileExists(r.deviceRoot, ppDpmMclkFilename),
+		VRAM:         fileExists(r.deviceRoot, memInfoVRAMUsedFile),
+		GTT:          fileExists(r.deviceRoot, memInfoGTTUsedFile),
+		TempC:        fileExists(r.hwmonRoot, hwmonTempFile),
+		TempHotspotC: r.hotspotTempFile != "",
+		FanRPM:       fileExists(r.hwmonRoot, hwmonFanFile) || fileExists(r.fanRoot, hwmonFanFile),
+		PowerW:       fileExists(r.hwmonRoot, hwmonPowerAverageFile) || fileExists(r.hwmonRoot, hwmonPowerInputFile),
 	}
 
 	r.applyDebugFSCapabilities(caps)

@@ -16,6 +16,7 @@ type Metrics struct {
 	SCLKMHz        *float64 `json:"sclk_mhz"`
 	MCLKMHz        *float64 `json:"mclk_mhz"`
 	TempC          *float64 `json:"temp_c"`
+	TempHotspotC   *float64 `json:"temp_hotspot_c"`
 	FanRPM         *float64 `json:"fan_rpm"`
 	PowerW         *float64 `json:"power_w"`
 	VRAMUsedBytes  *uint64  `json:"vram_used_bytes"`

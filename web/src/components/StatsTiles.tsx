@@ -43,6 +43,12 @@ const TILES: TileDefinition[] = [
     format: (metrics) => formatTemperature(metrics.temp_c)
   },
   {
+    metric: 'temp_hotspot_c',
+    label: 'Hotspot',
+    title: 'GPU hotspot (junction) temperature',
+    format: (metrics) => formatTemperature(metrics.temp_hotspot_c)
+  },
+  {
     metric: 'fan_rpm',
     label: 'Fan',
     title: 'Fan speed in RPM',

@@ -3,6 +3,7 @@ package sampler
 import (
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -32,6 +33,7 @@ func TestReaderSampleSysfs(t *testing.T) {
 	assertFloatEqual(t, sample.Metrics.SCLKMHz, 1000)
 	assertFloatEqual(t, sample.Metrics.MCLKMHz, 900)
 	assertFloatEqual(t, sample.Metrics.TempC, 65)
+	assertFloatEqual(t, sample.Metrics.TempHotspotC, 78)
 	assertFloatEqual(t, sample.Metrics.FanRPM, 1200)
 	assertFloatEqual(t, sample.Metrics.PowerW, 120)
 
@@ -45,7 +47,7 @@ func TestReaderSampleSysfs(t *testing.T) {
 		t.Fatalf("expected capabilities to be detected")
 	}
 	if !caps.GPUBusyPct || !caps.MemBusyPct || !caps.SCLKMHz || !caps.MCLKMHz ||
-		!caps.TempC || !caps.FanRPM || !caps.PowerW || !caps.VRAM || !caps.GTT {
+		!caps.TempC || !caps.TempHotspotC || !caps.FanRPM || !caps.PowerW || !caps.VRAM || !caps.GTT {
 		t.Fatalf("expected a fully capable GPU, got %+v", caps)
 	}
 }
@@ -76,6 +78,9 @@ func TestReaderSampleDebugFallback(t *testing.T) {
 	if sample.Metrics.FanRPM != nil {
 		t.Fatalf("expected FanRPM to be nil without hwmon data")
 	}
+	if sample.Metrics.TempHotspotC != nil {
+		t.Fatalf("expected TempHotspotC to be nil without hwmon data")
+	}
 
 	assertUintEqual(t, sample.Metrics.VRAMTotalBytes, 17179869184)
 	assertUintEqual(t, sample.Metrics.GTTTotalBytes, 34359738368)
@@ -89,6 +94,9 @@ func TestReaderSampleDebugFallback(t *testing.T) {
 	}
 	if caps.FanRPM {
 		t.Fatalf("expected FanRPM to be unsupported without hwmon fan input")
+	}
+	if caps.TempHotspotC {
+		t.Fatalf("expected TempHotspotC to be unsupported without a junction hwmon channel")
 	}
 	if !caps.GPUBusyPct || !caps.SCLKMHz || !caps.MCLKMHz || !caps.TempC || !caps.PowerW {
 		t.Fatalf("expected debugfs-backed capabilities, got %+v", caps)
@@ -130,6 +138,48 @@ func TestReaderSampleWithNilRoots(t *testing.T) {
 
 	if caps := reader.Capabilities(); caps != nil {
 		t.Fatalf("expected nil capabilities when roots are nil, got %+v", caps)
+	}
+}
+
+func TestFindHwmonTempByLabel(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		labels map[string]string
+		want   string
+	}{
+		{name: "no labels", want: ""},
+		{name: "standard junction channel", labels: map[string]string{"temp1_label": "edge\n", "temp2_label": "junction\n", "temp3_label": "mem\n"}, want: "temp2_input"},
+		{name: "case and whitespace", labels: map[string]string{"temp2_label": "  Junction \n"}, want: "temp2_input"},
+		{name: "non-standard channel", labels: map[string]string{"temp1_label": "edge\n", "temp3_label": "junction\n"}, want: "temp3_input"},
+		{name: "no substring match", labels: map[string]string{"temp2_label": "junction2\n"}, want: ""},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			for name, content := range tc.labels {
+				writeFile(t, filepath.Join(dir, name), content)
+			}
+			root, err := os.OpenRoot(dir)
+			if err != nil {
+				t.Fatalf("open root: %v", err)
+			}
+			t.Cleanup(func() {
+				_ = root.Close()
+			})
+
+			if got := findHwmonTempByLabel(root, hwmonHotspotLabel); got != tc.want {
+				t.Fatalf("findHwmonTempByLabel = %q, want %q", got, tc.want)
+			}
+		})
+	}
+
+	if got := findHwmonTempByLabel(nil, hwmonHotspotLabel); got != "" {
+		t.Fatalf("expected empty result for nil root, got %q", got)
 	}
 }
 
