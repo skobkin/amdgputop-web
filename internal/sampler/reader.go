@@ -27,6 +27,8 @@ const (
 	ppDpmMclkFilename     = "pp_dpm_mclk"
 	debugPmInfoFilename   = "amdgpu_pm_info"
 	hwmonTempFile         = "temp1_input"
+	hwmonHotspotLabel     = "junction"
+	hwmonMaxTempChannels  = 8
 	hwmonFanFile          = "fan1_input"
 	hwmonPowerAverageFile = "power1_average"
 	hwmonPowerInputFile   = "power1_input"
@@ -47,10 +49,13 @@ type Reader struct {
 	debugCardRoot *os.Root
 	hwmonRoot     *os.Root
 	fanRoot       *os.Root
-	capabilities  *gpu.Capabilities
-	mu            sync.RWMutex
-	closeOnce     sync.Once
-	closeErr      error
+	// hotspotTempFile is the hwmon tempN_input carrying the junction
+	// (hotspot) sensor, resolved once by label; empty when absent.
+	hotspotTempFile string
+	capabilities    *gpu.Capabilities
+	mu              sync.RWMutex
+	closeOnce       sync.Once
+	closeErr        error
 }
 
 // NewReader constructs a Reader for the provided card identifier (e.g. "card0").
@@ -99,15 +104,16 @@ func NewReader(cardID, sysfsRoot, debugfsRoot string, logger *slog.Logger) (*Rea
 	}
 
 	reader := &Reader{
-		cardID:        cardID,
-		cardIndex:     cardIndex,
-		logger:        logger.With("card", cardID),
-		sysRoot:       sysRoot,
-		debugRoot:     debugRoot,
-		deviceRoot:    deviceRoot,
-		debugCardRoot: debugCardRoot,
-		hwmonRoot:     hwmonRoot,
-		fanRoot:       fanRoot,
+		cardID:          cardID,
+		cardIndex:       cardIndex,
+		logger:          logger.With("card", cardID),
+		sysRoot:         sysRoot,
+		debugRoot:       debugRoot,
+		deviceRoot:      deviceRoot,
+		debugCardRoot:   debugCardRoot,
+		hwmonRoot:       hwmonRoot,
+		fanRoot:         fanRoot,
+		hotspotTempFile: findHwmonTempByLabel(hwmonRoot, hwmonHotspotLabel),
 	}
 	reader.capabilities = reader.detectCapabilities()
 
@@ -134,6 +140,9 @@ func (r *Reader) Sample() Sample {
 
 	if r.hwmonRoot != nil {
 		metrics.TempC = r.readScaledFloat(r.hwmonRoot, hwmonTempFile, 1000)
+		if r.hotspotTempFile != "" {
+			metrics.TempHotspotC = r.readScaledFloat(r.hwmonRoot, r.hotspotTempFile, 1000)
+		}
 		metrics.PowerW = r.readScaledFloat(r.hwmonRoot, hwmonPowerAverageFile, 1_000_000)
 		if metrics.PowerW == nil {
 			metrics.PowerW = r.readScaledFloat(r.hwmonRoot, hwmonPowerInputFile, 1_000_000)
@@ -376,6 +385,27 @@ func classifyDebugFSLine(lower string) debugField {
 	}
 
 	return debugFieldNone
+}
+
+// findHwmonTempByLabel returns the tempN_input file whose tempN_label
+// matches label (case-insensitive, exact), or "" when no channel does.
+// Channels are identified by label rather than number because the
+// numbering is not guaranteed to be the same on every ASIC.
+func findHwmonTempByLabel(root *os.Root, label string) string {
+	if root == nil {
+		return ""
+	}
+	for i := 1; i <= hwmonMaxTempChannels; i++ {
+		value, err := readRootTrimmed(root, fmt.Sprintf("temp%d_label", i))
+		if err != nil {
+			continue
+		}
+		if strings.EqualFold(value, label) {
+			return fmt.Sprintf("temp%d_input", i)
+		}
+	}
+
+	return ""
 }
 
 func detectHwmon(deviceRoot *os.Root) *os.Root {

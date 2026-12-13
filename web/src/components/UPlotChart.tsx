@@ -4,14 +4,22 @@ import { getCssVar, type ResolvedTheme } from '@/lib/theme';
 
 interface ChartTooltip {
   time: string;
-  value: string;
+  values: string[];
+}
+
+export interface ChartSeries {
+  label: string;
+  stroke: string;
+  dash?: number[];
 }
 
 interface Props {
   title: string;
-  data: [number[], Array<number | null>];
+  /** Shared x values (ms timestamps) followed by one y array per series. */
+  data: [number[], ...Array<Array<number | null>>];
+  /** One entry per y array in `data`; keep it referentially stable. */
+  series: ChartSeries[];
   height?: number;
-  stroke: string;
   theme: ResolvedTheme;
   valueFormatter: (value: number | null) => string;
 }
@@ -20,6 +28,13 @@ const formatTooltipTime = new Intl.DateTimeFormat(undefined, {
   month: 'numeric',
   day: 'numeric',
   year: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit'
+});
+// Multi-series tooltips list several values, so they drop the date to stay
+// on one line in a narrow chart card.
+const formatTooltipClock = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit'
@@ -57,7 +72,7 @@ const yAxisSize = (u: any, values: string[], axisIdx: number): number => {
   return Math.ceil(widest / uPlot.pxRatio) + axis.gap + tickSize + 1;
 };
 
-const UPlotChart = ({ title, data, height = 140, stroke, theme, valueFormatter }: Props) => {
+const UPlotChart = ({ title, data, series, height = 140, theme, valueFormatter }: Props) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const plotRef = useRef<any>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
@@ -77,14 +92,17 @@ const UPlotChart = ({ title, data, height = 140, stroke, theme, valueFormatter }
             return;
           }
           const ts = u.data[0][idx] as number | null | undefined;
-          const val = u.data[1][idx] as number | null | undefined;
           if (!ts || Number.isNaN(ts)) {
             setTooltip(null);
             return;
           }
+          const timeFormat = series.length > 1 ? formatTooltipClock : formatTooltipTime;
           setTooltip({
-            time: formatTooltipTime.format(new Date(ts)),
-            value: valueFormatter(val ?? null)
+            time: timeFormat.format(new Date(ts)),
+            values: series.map((_, i) => {
+              const val = u.data[i + 1]?.[idx] as number | null | undefined;
+              return valueFormatter(val ?? null);
+            })
           });
         }
       }
@@ -131,11 +149,12 @@ const UPlotChart = ({ title, data, height = 140, stroke, theme, valueFormatter }
       },
       series: [
         {},
-        {
-          label: title,
-          stroke,
-          width: 2
-        }
+        ...series.map((s) => ({
+          label: s.label,
+          stroke: s.stroke,
+          width: 2,
+          ...(s.dash ? { dash: s.dash } : {})
+        }))
       ],
       cursor: {
         show: true,
@@ -154,7 +173,7 @@ const UPlotChart = ({ title, data, height = 140, stroke, theme, valueFormatter }
     };
     // `theme` is a dependency because axis/grid colors are resolved from CSS
     // variables at construction time and change with the active theme.
-  }, [height, stroke, theme, title, valueFormatter]);
+  }, [height, series, theme, valueFormatter]);
 
   useEffect(() => {
     if (!containerRef.current) {
@@ -205,17 +224,57 @@ const UPlotChart = ({ title, data, height = 140, stroke, theme, valueFormatter }
     <div class="chart-card">
       <div class="chart-card__header">
         <span>{title}</span>
-        {tooltip ? (
-          <span class="chart-tooltip">
-            {tooltip.time} · {tooltip.value}
-          </span>
-        ) : (
-          <span class="chart-tooltip muted">Hover for values</span>
-        )}
+        {renderStatus(series, tooltip)}
       </div>
       <div class="chart-canvas" ref={containerRef} />
     </div>
   );
 };
+
+function SeriesLabel({ series }: { series: ChartSeries }) {
+  return (
+    <span class="chart-series-label">
+      <span class="chart-series-swatch" style={{ background: series.stroke }} aria-hidden="true" />
+      {series.label}
+    </span>
+  );
+}
+
+// Header status slot: hover values, or a hint when idle. Multi-series
+// charts label every value with its series colour, so the slot doubles as
+// the legend.
+function renderStatus(series: ChartSeries[], tooltip: ChartTooltip | null) {
+  const multi = series.length > 1;
+  if (!tooltip) {
+    if (!multi) {
+      return <span class="chart-tooltip muted">Hover for values</span>;
+    }
+    return (
+      <span class="chart-tooltip muted">
+        {series.map((s) => (
+          <SeriesLabel key={s.label} series={s} />
+        ))}
+      </span>
+    );
+  }
+  if (!multi) {
+    return (
+      <span class="chart-tooltip">
+        {tooltip.time} · {tooltip.values[0]}
+      </span>
+    );
+  }
+  return (
+    <span class="chart-tooltip">
+      {tooltip.time}
+      {series.map((s, i) => (
+        <span key={s.label}>
+          {' · '}
+          <SeriesLabel series={s} /> {tooltip.values[i]}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export default UPlotChart;

@@ -74,6 +74,7 @@ WS Hub  <---->  GPU Samplers (one per GPU)
     "sclk_mhz": 1267,
     "mclk_mhz": 875,
     "temp_c": 64.5,
+    "temp_hotspot_c": 78.0,
     "fan_rpm": 1450,
     "power_w": 165.2,
     "vram_used_bytes": 1845493760,

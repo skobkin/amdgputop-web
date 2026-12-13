@@ -4,6 +4,7 @@ export interface MetricCapabilities {
   sclk_mhz: boolean;
   mclk_mhz: boolean;
   temp_c: boolean;
+  temp_hotspot_c: boolean;
   fan_rpm: boolean;
   power_w: boolean;
   vram: boolean;
@@ -26,6 +27,7 @@ export interface Metrics {
   sclk_mhz: number | null;
   mclk_mhz: number | null;
   temp_c: number | null;
+  temp_hotspot_c: number | null;
   fan_rpm: number | null;
   power_w: number | null;
   vram_used_bytes: number | null;

@@ -41,6 +41,7 @@
   --chart-sclk: rgba(255, 118, 117, 0.85);
   --chart-mclk: rgba(162, 155, 254, 0.85);
   --chart-temp: rgba(255, 204, 112, 0.85);
+  --chart-temp-hotspot: rgba(244, 114, 182, 0.9);
   --chart-power: rgba(116, 185, 255, 0.85);
   --chart-fan: rgba(214, 48, 49, 0.85);
 }
@@ -82,6 +83,7 @@
   --chart-sclk: #dc2626;
   --chart-mclk: #6d28d9;
   --chart-temp: #c2410c;
+  --chart-temp-hotspot: #be185d;
   --chart-power: #0369a1;
   --chart-fan: #991b1b;
 }
@@ -359,10 +361,38 @@ header {
   color: var(--text-soft);
 }
 
+.chart-card__header > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chart-card__header > span:first-child {
+  flex-shrink: 0;
+}
+
 .chart-tooltip {
   font-size: calc(0.7rem * var(--spacing-scale));
   color: var(--text-faint);
   text-align: right;
+}
+
+.chart-series-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.chart-series-label + .chart-series-label {
+  margin-left: 0.5rem;
+}
+
+.chart-series-swatch {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.2rem;
+  border-radius: 1px;
 }
 
 .chart-canvas {

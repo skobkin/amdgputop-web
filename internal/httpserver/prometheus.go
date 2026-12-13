@@ -97,6 +97,17 @@ func newGPUMetricsCollector(gpus []gpu.Info, samplerManager *sampler.Manager) pr
 			},
 		},
 		{
+			desc:      desc("hotspot_temperature_celsius", "Current GPU hotspot (junction) temperature in Celsius."),
+			valueType: prometheus.GaugeValue,
+			extract: func(sample sampler.Sample) (float64, bool) {
+				if sample.Metrics.TempHotspotC == nil {
+					return 0, false
+				}
+
+				return *sample.Metrics.TempHotspotC, true
+			},
+		},
+		{
 			desc:      desc("fan_rpm", "Current fan speed in RPM."),
 			valueType: prometheus.GaugeValue,
 			extract: func(sample sampler.Sample) (float64, bool) {

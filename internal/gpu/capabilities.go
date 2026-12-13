@@ -9,13 +9,14 @@ package gpu
 // the corresponding total files are auxiliary and only improve the
 // displayed usage ratio.
 type Capabilities struct {
-	GPUBusyPct bool `json:"gpu_busy_pct"`
-	MemBusyPct bool `json:"mem_busy_pct"`
-	SCLKMHz    bool `json:"sclk_mhz"`
-	MCLKMHz    bool `json:"mclk_mhz"`
-	TempC      bool `json:"temp_c"`
-	FanRPM     bool `json:"fan_rpm"`
-	PowerW     bool `json:"power_w"`
-	VRAM       bool `json:"vram"`
-	GTT        bool `json:"gtt"`
+	GPUBusyPct   bool `json:"gpu_busy_pct"`
+	MemBusyPct   bool `json:"mem_busy_pct"`
+	SCLKMHz      bool `json:"sclk_mhz"`
+	MCLKMHz      bool `json:"mclk_mhz"`
+	TempC        bool `json:"temp_c"`
+	TempHotspotC bool `json:"temp_hotspot_c"`
+	FanRPM       bool `json:"fan_rpm"`
+	PowerW       bool `json:"power_w"`
+	VRAM         bool `json:"vram"`
+	GTT          bool `json:"gtt"`
 }

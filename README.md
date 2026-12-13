@@ -141,7 +141,8 @@ also keep the background sampler alive for `APP_LAZY_SAMPLER_IDLE_TTL`. Each
 gauge is labeled with `gpu_id` and includes:
 
 - Busy percentages for graphics and memory engines.
-- Current SCLK/MCLK frequencies, temperature, fan RPM, and power draw.
+- Current SCLK/MCLK frequencies, edge and hotspot (junction) temperature, fan RPM,
+  and power draw.
 - VRAM/GTT usage and capacity.
 - Timestamps and age for the most recent sample.
 

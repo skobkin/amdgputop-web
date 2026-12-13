@@ -62,9 +62,15 @@ func TestSteamdeckFanFromPlatformHwmon(t *testing.T) {
 	if !caps.GPUBusyPct || !caps.SCLKMHz || !caps.MCLKMHz || !caps.TempC || !caps.PowerW || !caps.VRAM || !caps.GTT {
 		t.Fatalf("expected remaining capabilities to be supported, got %+v", caps)
 	}
+	if caps.TempHotspotC {
+		t.Fatalf("expected TempHotspotC to be unsupported on Deck APU, got %+v", caps)
+	}
 
 	sample := reader.Sample()
 	assertFloatEqual(t, sample.Metrics.FanRPM, 4290)
+	if sample.Metrics.TempHotspotC != nil {
+		t.Fatalf("expected TempHotspotC to be nil on Deck APU")
+	}
 	// The quirk must redirect the fan only; temp and power stay on the
 	// GPU's amdgpu hwmon (steamdeck_hwmon also exposes a bogus temp).
 	assertFloatEqual(t, sample.Metrics.TempC, 59)
