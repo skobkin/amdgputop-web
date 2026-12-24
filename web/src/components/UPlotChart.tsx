@@ -1,4 +1,5 @@
 import uPlot from 'uplot';
+import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getCssVar, type ResolvedTheme } from '@/lib/theme';
 
@@ -265,13 +266,17 @@ function renderStatus(series: ChartSeries[], tooltip: ChartTooltip | null) {
     );
   }
   return (
-    <span class="chart-tooltip">
+    <span class="chart-tooltip chart-tooltip--multi">
       {tooltip.time}
       {series.map((s, i) => (
-        <span key={s.label}>
+        // The separator stays outside the nowrap span: its spaces are the
+        // only places where the readout can wrap.
+        <Fragment key={s.label}>
           {' · '}
-          <SeriesLabel series={s} /> {tooltip.values[i]}
-        </span>
+          <span>
+            <SeriesLabel series={s} /> {tooltip.values[i]}
+          </span>
+        </Fragment>
       ))}
     </span>
   );

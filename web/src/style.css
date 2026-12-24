@@ -382,6 +382,14 @@ header {
   text-align: right;
 }
 
+/* Wrapped lines overflow onto the top of the plot instead of growing the
+   header: moving the canvas under the pointer would end the hover, shrink
+   the header back and make the chart flicker. */
+.chart-tooltip--multi {
+  line-height: 1.5;
+  height: 1.5em;
+}
+
 .chart-series-label {
   display: inline-flex;
   align-items: center;
