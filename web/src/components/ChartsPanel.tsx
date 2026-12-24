@@ -16,7 +16,7 @@ import {
   formatTemperature
 } from '@/lib/format';
 
-interface ChartOverlay {
+interface ChartLine {
   key: ChartMetricKey;
   metric: keyof MetricCapabilities;
   label: string;
@@ -34,13 +34,32 @@ interface ChartDefinition {
   strokeVar: string;
   fallbackStroke: string;
   /** Extra series drawn on the same chart, each gated by its own metric. */
-  overlays?: ChartOverlay[];
+  overlays?: ChartLine[];
   formatValue: (value: number | null) => string;
 }
 
 interface VisibleChart {
   definition: ChartDefinition;
-  overlays: ChartOverlay[];
+  title: string;
+  /** Supported lines only, never empty. */
+  lines: ChartLine[];
+}
+
+// A chart stays visible while any of its lines is supported: some GPUs
+// expose only the hotspot sensor and no edge one.
+function resolveChart(
+  definition: ChartDefinition,
+  capabilities: MetricCapabilities | null | undefined
+): VisibleChart | null {
+  const primary: ChartLine = { ...definition, label: definition.label ?? definition.title };
+  const lines = [primary, ...(definition.overlays ?? [])].filter((line) => metricSupported(capabilities, line.metric));
+  if (lines.length === 0) {
+    return null;
+  }
+  // Single-line charts show no series label, so without the primary metric
+  // the title has to say which one is drawn.
+  const title = lines[0] === primary ? definition.title : lines[0].label;
+  return { definition, title, lines };
 }
 
 const CHARTS: ChartDefinition[] = [
@@ -132,10 +151,9 @@ const ChartsPanel: FunctionalComponent<Props> = ({ history, windowPoints, interv
   const resolvedTheme = useAppStore((state) => state.resolvedTheme);
 
   const charts = useMemo<VisibleChart[]>(() => {
-    return CHARTS.filter((chart) => metricSupported(capabilities, chart.metric)).map((definition) => ({
-      definition,
-      overlays: (definition.overlays ?? []).filter((overlay) => metricSupported(capabilities, overlay.metric))
-    }));
+    return CHARTS.map((definition) => resolveChart(definition, capabilities)).filter(
+      (chart): chart is VisibleChart => chart !== null
+    );
   }, [capabilities]);
 
   // Series configs come from CSS variables so they follow the active theme.
@@ -144,40 +162,36 @@ const ChartsPanel: FunctionalComponent<Props> = ({ history, windowPoints, interv
   // array on every sample would recreate each chart on every tick.
   const seriesByChart = useMemo(() => {
     return new Map<ChartMetricKey, ChartSeries[]>(
-      charts.map(({ definition, overlays }) => [
+      charts.map(({ definition, lines }) => [
         definition.key,
-        [
-          {
-            label: definition.label ?? definition.title,
-            stroke: getCssVar(definition.strokeVar, definition.fallbackStroke)
-          },
-          ...overlays.map((overlay) => ({
-            label: overlay.label,
-            stroke: getCssVar(overlay.strokeVar, overlay.fallbackStroke),
-            dash: overlay.dash
-          }))
-        ]
+        lines.map((line) => ({
+          label: line.label,
+          stroke: getCssVar(line.strokeVar, line.fallbackStroke),
+          dash: line.dash
+        }))
       ])
     );
     // `resolvedTheme` is a dependency because the CSS variable values change with it.
   }, [charts, resolvedTheme]);
 
   const chartData = useMemo(() => {
-    return charts.map(({ definition, overlays }) => {
-      const { x, ys } = buildChartSeries(history, windowPoints, intervalMs, [
-        definition.key,
-        ...overlays.map((overlay) => overlay.key)
-      ]);
-      return { definition, data: [x, ...ys] as [number[], ...Array<Array<number | null>>] };
+    return charts.map(({ definition, title, lines }) => {
+      const { x, ys } = buildChartSeries(
+        history,
+        windowPoints,
+        intervalMs,
+        lines.map((line) => line.key)
+      );
+      return { definition, title, data: [x, ...ys] as [number[], ...Array<Array<number | null>>] };
     });
   }, [charts, history, intervalMs, windowPoints]);
 
   return (
     <div class="charts-grid">
-      {chartData.map(({ definition, data }) => (
+      {chartData.map(({ definition, title, data }) => (
         <UPlotChart
           key={definition.key}
-          title={definition.title}
+          title={title}
           data={data}
           // Both memos derive from `charts`, so every visible chart has an entry.
           series={seriesByChart.get(definition.key)!}
