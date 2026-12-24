@@ -363,13 +363,17 @@ header {
 
 .chart-card__header > span {
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .chart-card__header > span:first-child {
   flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Let a long hover readout wrap between series instead of clipping values;
+   each "label value" pair stays together on one line. */
+.chart-tooltip > span {
+  white-space: nowrap;
 }
 
 .chart-tooltip {
